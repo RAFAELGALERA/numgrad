@@ -5,6 +5,10 @@ guarda os pais e uma função `_backward`. Essa função aplica só a derivada
 local ao gradiente que já chegou do consumidor. `Tensor.backward` percorre
 o grafo em ordem topológica inversa: é a regra da cadeia, escrita como
 código. A derivada de cada operação está na docstring do método.
+
+A visita com os números, feita para estudar e não como manual de
+framework, está em `como-funciona.ipynb` na raiz do repositório. As
+derivações estão em `docs/matematica.md`.
 """
 
 import numpy as np

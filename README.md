@@ -1,12 +1,30 @@
 # numgrad
 
-Motor de autograd e rede neural em NumPy puro. O núcleo não importa
-PyTorch nem TensorFlow. O grafo é define-by-run: cada operação guarda os
-pais e a derivada local, e `backward` percorre a regra da cadeia.
+Projecto de estudo. Não substitui o PyTorch e não é um modelo para pôr
+em produção. Foi escrito para abrir, devagar, conceitos que um framework
+executa sem mostrar:
 
-Serve para mostrar o cálculo, a álgebra linear e a orientação a objectos
-por trás de uma rede pequena — camadas, perda, optimizador — e não o uso
-de um framework. O PyTorch entra só nos testes, como oráculo independente.
+1. **Cálculo multivariável.** A regra da cadeia num grafo. O gradiente com
+   a mesma forma do parâmetro. A soma quando a mesma variável entra em
+   várias contas, que é o que o broadcasting esconde. A derivada de
+   softmax com entropia cruzada, feita pelo caminho longo e não colada.
+2. **Álgebra linear.** O produto matricial e as duas transpostas do
+   gradiente. A camada densa \(Y = X W^{\mathsf T} + b\). A inicialização
+   de He como controlo de variância através da ReLU.
+3. **Objectos com um trabalho só.** `Tensor` guarda o valor e a aresta do
+   grafo. `Parameter` é a folha em que o optimizador pode mexer. `Module`
+   junta parâmetros e define `forward`. O optimizador não constrói grafo:
+   lê `.grad` e escreve `.data`.
+4. **Como é que o estudo não vira decorar.** Cada fórmula tem uma conta
+   fechada, o mesmo número no PyTorch em `float64`, ou uma diferença
+   finita. Os três não se substituem.
+
+Começa por [como-funciona.ipynb](como-funciona.ipynb). Cada secção diz a
+conta e, na célula a seguir, o número que o código imprime. As derivações
+sem esse passeio estão em [docs/matematica.md](docs/matematica.md).
+
+O núcleo é NumPy, em `float64`, e não importa PyTorch nem TensorFlow. O
+PyTorch entra só nos testes, como oráculo.
 
 ## O que está aqui
 
@@ -63,8 +81,9 @@ semente, chega a perda 0.000447 e à previsão `[0, 1, 1, 0]`.
 
 ## Três bases
 
-Cada uma apanha uma falha diferente. Os números são de uma corrida com
-semente fixa; os scripts repetem-na.
+Não são um ranking. São exercícios de estudo: cada uma deixa de bater
+certo se um conceito específico estiver errado. Os números são de uma
+corrida com semente fixa; os scripts repetem-na.
 
 | Base | O que tem de acontecer | Resultado |
 | --- | --- | --- |

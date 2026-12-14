@@ -1,6 +1,10 @@
 # A matemática que o código implementa
 
-Este texto é o argumento. O código em `src/numgrad` é a mesma conta, escrita
+Texto de estudo, não manual de um framework. O projecto existe para tornar
+visíveis a regra da cadeia, o produto matricial e o contrato entre tensor,
+camada e optimizador. A visita com os números que o código imprime está em
+[como-funciona.ipynb](../como-funciona.ipynb), na raiz do repositório. Aqui
+ficam as derivações. O código em `src/numgrad` é a mesma conta, escrita
 para um array e não para um símbolo. Quando os dois discordam, a suíte
 falha: ou contra uma conta fechada, ou contra o PyTorch, ou contra uma
 diferença finita.
@@ -23,12 +27,23 @@ Se \(y = f(u)\) e \(u = g(x)\),
   = \frac{\partial L}{\partial y} \frac{\partial y}{\partial u} \frac{\partial u}{\partial x}.
 \]
 
-`Tensor.backward` faz duas coisas. Primeiro ordena o grafo de modo que um
-nó só seja visitado depois de todos os que dependem dele. Depois percorre
-essa ordem ao contrário. Quando a função local de \(y\) corre, \(\partial L / \partial y\)
-já está em `y.grad`, escrito pelo consumidor. A função soma em `u.grad` o
-produto pela derivada local. No fim, as folhas — os `Parameter` e qualquer
-Tensor criado com `requires_grad=True` — têm \(\partial L / \partial \theta\).
+`Tensor.backward` faz a regra da cadeia por esta ordem, que é a do código:
+
+1. Se a perda é escalar e não veio gradiente, o gradiente de cima é \(1\).
+2. Se o tensor não tem pais, é uma folha: soma esse gradiente ao que já
+   tinha e acaba.
+3. Visita os pais antes do filho e anota o filho no fim. A lista fica
+   das folhas até à raiz. Um nó entra depois daquilo de que depende, não
+   depois de quem depende dele.
+4. Põe a vazio o gradiente dos nós do meio. As folhas não se tocam.
+5. Escreve o gradiente de cima na raiz. Não acumula na raiz: esta chamada
+   traz um gradiente novo.
+6. Percorre a lista ao contrário, a raiz primeiro. A função local de \(y\)
+   lê `y.grad`, já escrito por quem consome \(y\), e soma em cada pai o
+   produto pela derivada local.
+
+No fim, as folhas — os `Parameter` e qualquer Tensor criado com
+`requires_grad=True` — têm \(\partial L / \partial \theta\).
 
 Chamar `backward` outra vez no mesmo grafo acumula nas folhas. Os nós do
 meio são recalculados, não somados a si próprios: se não se puser o
