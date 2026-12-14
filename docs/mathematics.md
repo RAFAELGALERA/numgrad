@@ -1,6 +1,6 @@
 # The mathematics the code implements
 
-A study note, not a framework manual. The project exists to make the chain rule, the matrix product, and the contract between tensor, layer, and optimizer visible. The walk with the numbers the code prints is [how-it-works.ipynb](../how-it-works.ipynb), at the repository root. The derivations are here. The code in `src/numgrad` is the same account, written for an array instead of a symbol. When the two disagree, the suite fails: against a closed form, against PyTorch, or against a finite difference.
+A study note, not a framework manual. The project exists to make the chain rule, the matrix product, and the contract between tensor, layer, and optimizer visible. The walk with the numbers the code prints is [how-it-works.ipynb](../how-it-works.ipynb), at the repository root. The derivations are here. The code in `src/numgrad` is the same calculation, written for an array instead of a symbol. When the two disagree, the suite fails: against a closed form, against PyTorch, or against a finite difference.
 
 Notation: a Tensor holds an array \(x\) and, if gradient was requested, the derivative of the scalar loss \(L\) with respect to that array. Write \(\partial L / \partial x\), with the same shape as \(x\).
 
@@ -115,7 +115,7 @@ Then, with \(y\) summing to 1,
   &= s_j - y_j.
 \end{align*}
 
-The batch mean divides by \(N\). The code does not paste this formula. It multiplies log-softmax by the one-hot, sums, divides by \(N\), and flips the sign. The log-softmax chain rule, \(g - s \sum g\), produces \(s - y\) on its own. The test with one row of logits \((1, 2, 3)\) and class 2 compares the number with this account, and another test compares a batch with `torch.nn.functional.cross_entropy`.
+The batch mean divides by \(N\). The code does not paste this formula. It multiplies log-softmax by the one-hot, sums, divides by \(N\), and flips the sign. The log-softmax chain rule, \(g - s \sum g\), produces \(s - y\) on its own. The test with one row of logits \((1, 2, 3)\) and class 2 compares the number with this closed form, and another test compares a batch with `torch.nn.functional.cross_entropy`.
 
 Two consequences worth seeing once:
 
