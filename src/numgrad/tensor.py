@@ -12,7 +12,10 @@ The walk with numbers, written for study and not as a framework manual, is
 `docs/mathematics.md`.
 """
 
+from __future__ import annotations
+
 import numpy as np
+from numpy.typing import ArrayLike, NDArray
 
 
 def _unbroadcast(grad, shape):
@@ -47,7 +50,7 @@ def _accumulate(current, incoming):
 class Tensor:
     """Array with an optional gradient and an edge to its parents in the graph."""
 
-    def __init__(self, data, requires_grad=False):
+    def __init__(self, data: ArrayLike, requires_grad: bool = False) -> None:
         self.data = np.array(data, dtype=np.float64, copy=True)
         self.grad = None
         self.requires_grad = bool(requires_grad)
@@ -55,29 +58,29 @@ class Tensor:
         self._backward = lambda: None
 
     @property
-    def shape(self):
+    def shape(self) -> tuple[int, ...]:
         return self.data.shape
 
     @property
-    def ndim(self):
+    def ndim(self) -> int:
         return self.data.ndim
 
     @property
-    def T(self):
+    def T(self) -> Tensor:
         return self.transpose()
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         self.grad = None
 
-    def item(self):
+    def item(self) -> float:
         return self.data.item()
 
-    def numpy(self):
+    def numpy(self) -> NDArray[np.float64]:
         """A copy of the values, without the gradient."""
 
         return self.data.copy()
 
-    def backward(self, grad=None):
+    def backward(self, grad: ArrayLike | None = None) -> None:
         """Push `grad` (1 if omitted) to the leaves that require a gradient.
 
         A second call accumulates on the leaves and recomputes the intermediate
@@ -95,7 +98,9 @@ class Tensor:
         else:
             upstream = np.array(grad, dtype=np.float64, copy=True)
             if upstream.shape != self.data.shape:
-                raise ValueError(f"grad shape {upstream.shape} does not match Tensor shape {self.data.shape}")
+                raise ValueError(
+                    f"grad shape {upstream.shape} does not match Tensor shape {self.data.shape}"
+                )
 
         if not self._prev:
             self.grad = _accumulate(self.grad, upstream)
@@ -158,9 +163,13 @@ class Tensor:
         def backward():
             upstream = out_box["out"].grad
             if self.requires_grad:
-                self.grad = _accumulate(self.grad, _unbroadcast(upstream * other.data, self.data.shape))
+                self.grad = _accumulate(
+                    self.grad, _unbroadcast(upstream * other.data, self.data.shape)
+                )
             if other.requires_grad:
-                other.grad = _accumulate(other.grad, _unbroadcast(upstream * self.data, other.data.shape))
+                other.grad = _accumulate(
+                    other.grad, _unbroadcast(upstream * self.data, other.data.shape)
+                )
 
         out = self._bind(self.data * other.data, (self, other), backward)
         out_box["out"] = out
@@ -197,11 +206,11 @@ class Tensor:
                 local = power * (self.data ** (power - 1.0))
                 self.grad = _accumulate(self.grad, out_box["out"].grad * local)
 
-        out = self._bind(self.data ** power, (self,), backward)
+        out = self._bind(self.data**power, (self,), backward)
         out_box["out"] = out
         return out
 
-    def __matmul__(self, other):
+    def __matmul__(self, other: Tensor | ArrayLike) -> Tensor:
         """Matrix product. dA = G @ Bᵀ and dB = Aᵀ @ G, with batches and vectors."""
 
         other = _wrap(other)
@@ -210,7 +219,9 @@ class Tensor:
         def backward():
             upstream = out_box["out"].grad
             if self.requires_grad:
-                self.grad = _accumulate(self.grad, _matmul_grad_left(upstream, other.data, self.data.shape))
+                self.grad = _accumulate(
+                    self.grad, _matmul_grad_left(upstream, other.data, self.data.shape)
+                )
             if other.requires_grad:
                 right_grad = _matmul_grad_right(self.data, upstream, other.data.shape)
                 other.grad = _accumulate(other.grad, right_grad)
@@ -222,7 +233,7 @@ class Tensor:
     def __rmatmul__(self, other):
         return _wrap(other) @ self
 
-    def exp(self):
+    def exp(self) -> Tensor:
         """d(e^x)/dx = e^x, reusing the value already computed."""
 
         data = np.exp(self.data)
@@ -236,7 +247,7 @@ class Tensor:
         out_box["out"] = out
         return out
 
-    def log(self):
+    def log(self) -> Tensor:
         """d(log x)/dx = 1/x. Natural logarithm."""
 
         out_box = {}
@@ -249,21 +260,23 @@ class Tensor:
         out_box["out"] = out
         return out
 
-    def sum(self, axis=None, keepdims=False):
+    def sum(self, axis: int | tuple[int, ...] | None = None, keepdims: bool = False) -> Tensor:
         """Each reduced element contributes 1 to the gradient."""
 
         out_box = {}
 
         def backward():
             if self.requires_grad:
-                restored = _restore_reduced_axes(out_box["out"].grad, self.data.shape, axis, keepdims)
+                restored = _restore_reduced_axes(
+                    out_box["out"].grad, self.data.shape, axis, keepdims
+                )
                 self.grad = _accumulate(self.grad, restored)
 
         out = self._bind(np.sum(self.data, axis=axis, keepdims=keepdims), (self,), backward)
         out_box["out"] = out
         return out
 
-    def mean(self, axis=None, keepdims=False):
+    def mean(self, axis: int | tuple[int, ...] | None = None, keepdims: bool = False) -> Tensor:
         """Mean = sum / n. The upstream gradient is divided by n."""
 
         if axis is None:
@@ -275,7 +288,7 @@ class Tensor:
                 count *= self.data.shape[axis_item]
         return self.sum(axis=axis, keepdims=keepdims) / float(count)
 
-    def relu(self):
+    def relu(self) -> Tensor:
         """max(x, 0). The subgradient at 0 is 0, as in PyTorch."""
 
         mask = self.data > 0.0
@@ -289,7 +302,7 @@ class Tensor:
         out_box["out"] = out
         return out
 
-    def log_softmax(self, axis=-1):
+    def log_softmax(self, axis: int = -1) -> Tensor:
         """Stable log-softmax: z - max(z) - log Σ exp(z - max(z)).
 
         The derivative with respect to z is g - softmax(z) * Σg, along the
@@ -315,7 +328,7 @@ class Tensor:
         out_box["out"] = out
         return out
 
-    def softmax(self, axis=-1):
+    def softmax(self, axis: int = -1) -> Tensor:
         """softmax = exp(log_softmax). The sum of the probabilities has derivative 0."""
 
         return self.log_softmax(axis=axis).exp()
@@ -353,7 +366,7 @@ class Tensor:
 class Parameter(Tensor):
     """A leaf Tensor an optimizer may update. Created with gradient enabled."""
 
-    def __init__(self, data):
+    def __init__(self, data: ArrayLike) -> None:
         super().__init__(data, requires_grad=True)
 
 

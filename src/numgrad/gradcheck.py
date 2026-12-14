@@ -12,12 +12,21 @@ of the function the forward computed. ReLU is not differentiable at 0; do
 not put coordinates on the kink.
 """
 
+from collections.abc import Callable, Iterable
+
 import numpy as np
 
 from numgrad.tensor import Tensor
 
 
-def gradcheck(fn, inputs, *, eps=1e-6, rtol=1e-4, atol=1e-6):
+def gradcheck(
+    fn: Callable[[], Tensor],
+    inputs: Iterable[Tensor],
+    *,
+    eps: float = 1e-6,
+    rtol: float = 1e-4,
+    atol: float = 1e-6,
+) -> None:
     """Compare `backward` with the central difference. Raises AssertionError on failure.
 
     `fn` takes no arguments: it reads the tensors in `inputs` from its closure
@@ -41,7 +50,9 @@ def gradcheck(fn, inputs, *, eps=1e-6, rtol=1e-4, atol=1e-6):
     analytical = []
     for tensor in tensors:
         if tensor.grad is None:
-            raise RuntimeError("an input received no analytical gradient; is it disconnected from the loss?")
+            raise RuntimeError(
+                "an input received no analytical gradient; is it disconnected from the loss?"
+            )
         analytical.append(np.array(tensor.grad, copy=True))
 
     numerical = []

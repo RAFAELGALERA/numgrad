@@ -7,11 +7,13 @@ one-hot, and the chain rule produces (softmax - one_hot) / N.
 """
 
 import numpy as np
+from numpy.random import Generator
+from numpy.typing import ArrayLike
 
 from numgrad.tensor import Parameter, Tensor
 
 
-def _collect(value):
+def _collect(value: object) -> list[Parameter]:
     if isinstance(value, Parameter):
         return [value]
     if isinstance(value, Module):
@@ -27,20 +29,20 @@ def _collect(value):
 class Module:
     """A unit that holds parameters. `__call__` delegates to `forward`."""
 
-    def parameters(self):
+    def parameters(self) -> list[Parameter]:
         found = []
         for value in self.__dict__.values():
             found.extend(_collect(value))
         return found
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         for param in self.parameters():
             param.zero_grad()
 
-    def __call__(self, *args, **kwargs):
+    def __call__(self, *args: object, **kwargs: object) -> Tensor:
         return self.forward(*args, **kwargs)
 
-    def forward(self, *args, **kwargs):
+    def forward(self, *args: object, **kwargs: object) -> Tensor:
         raise NotImplementedError
 
 
@@ -52,7 +54,13 @@ class Linear(Module):
     shrink from layer to layer.
     """
 
-    def __init__(self, in_features, out_features, bias=True, rng=None):
+    def __init__(
+        self,
+        in_features: int,
+        out_features: int,
+        bias: bool = True,
+        rng: Generator | None = None,
+    ) -> None:
         if in_features < 1 or out_features < 1:
             raise ValueError("in_features and out_features must be positive")
         generator = np.random.default_rng() if rng is None else rng
@@ -60,7 +68,7 @@ class Linear(Module):
         self.weight = Parameter(generator.normal(0.0, scale, size=(out_features, in_features)))
         self.bias = Parameter(np.zeros((out_features,))) if bias else None
 
-    def forward(self, inputs):
+    def forward(self, inputs: Tensor | ArrayLike) -> Tensor:
         if not isinstance(inputs, Tensor):
             inputs = Tensor(inputs)
         output = inputs @ self.weight.T
@@ -70,33 +78,33 @@ class Linear(Module):
 
 
 class ReLU(Module):
-    def forward(self, inputs):
+    def forward(self, inputs: Tensor) -> Tensor:
         return inputs.relu()
 
 
 class Softmax(Module):
     """Softmax along `axis` (the last dimension by default)."""
 
-    def __init__(self, axis=-1):
+    def __init__(self, axis: int = -1) -> None:
         self.axis = axis
 
-    def forward(self, inputs):
+    def forward(self, inputs: Tensor) -> Tensor:
         return inputs.softmax(axis=self.axis)
 
 
 class Sequential(Module):
     """Applies each layer to the output of the previous one."""
 
-    def __init__(self, *layers):
+    def __init__(self, *layers: Module) -> None:
         self.layers = list(layers)
 
-    def forward(self, inputs):
+    def forward(self, inputs: Tensor) -> Tensor:
         for layer in self.layers:
             inputs = layer(inputs)
         return inputs
 
 
-def cross_entropy(logits, targets):
+def cross_entropy(logits: Tensor | ArrayLike, targets: ArrayLike) -> Tensor:
     """Mean cross-entropy between logits and class indices.
 
     For one example, L = -log softmax(z)_y. On a batch, that is the mean.

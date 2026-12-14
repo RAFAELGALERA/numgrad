@@ -5,7 +5,11 @@ suite can compare number to number. There is no graph here: the optimizer
 reads `.grad` and writes `.data`.
 """
 
+from collections.abc import Iterable
+
 import numpy as np
+
+from numgrad.tensor import Tensor
 
 
 class SGD:
@@ -21,7 +25,15 @@ class SGD:
     to g before the momentum: an L2 penalty, not AdamW.
     """
 
-    def __init__(self, params, lr, momentum=0.0, weight_decay=0.0, dampening=0.0, nesterov=False):
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float,
+        momentum: float = 0.0,
+        weight_decay: float = 0.0,
+        dampening: float = 0.0,
+        nesterov: bool = False,
+    ) -> None:
         if lr < 0:
             raise ValueError("lr must not be negative")
         if nesterov and (momentum <= 0.0 or dampening != 0.0):
@@ -34,11 +46,11 @@ class SGD:
         self.nesterov = bool(nesterov)
         self._velocity = [None] * len(self.params)
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         for param in self.params:
             param.zero_grad()
 
-    def step(self):
+    def step(self) -> None:
         for index, param in enumerate(self.params):
             if param.grad is None:
                 continue
@@ -71,7 +83,14 @@ class Adam:
     one gradient. `weight_decay` is L2 coupled into the gradient, not AdamW.
     """
 
-    def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0):
+    def __init__(
+        self,
+        params: Iterable[Tensor],
+        lr: float = 1e-3,
+        betas: tuple[float, float] = (0.9, 0.999),
+        eps: float = 1e-8,
+        weight_decay: float = 0.0,
+    ) -> None:
         if lr < 0:
             raise ValueError("lr must not be negative")
         beta1, beta2 = float(betas[0]), float(betas[1])
@@ -87,11 +106,11 @@ class Adam:
         self._second = [np.zeros_like(param.data) for param in self.params]
         self._step = [0 for _ in self.params]
 
-    def zero_grad(self):
+    def zero_grad(self) -> None:
         for param in self.params:
             param.zero_grad()
 
-    def step(self):
+    def step(self) -> None:
         for index, param in enumerate(self.params):
             if param.grad is None:
                 continue
@@ -106,4 +125,6 @@ class Adam:
             step = self._step[index]
             corrected_moment = moment / (1.0 - self.beta1**step)
             corrected_second = second / (1.0 - self.beta2**step)
-            param.data = param.data - self.lr * corrected_moment / (np.sqrt(corrected_second) + self.eps)
+            param.data = param.data - self.lr * corrected_moment / (
+                np.sqrt(corrected_second) + self.eps
+            )

@@ -78,7 +78,9 @@ def test_cross_entropy_gradient_of_one_row_is_softmax_minus_one_hot():
     loss = cross_entropy(logits, np.array([2]))
     close(loss.data, 0.4076059644443804, rtol=1e-6, atol=1e-8)
     loss.backward()
-    close(logits.grad, (SOFTMAX_123 - np.array([0.0, 0.0, 1.0])).reshape(1, 3), rtol=1e-6, atol=1e-8)
+    close(
+        logits.grad, (SOFTMAX_123 - np.array([0.0, 0.0, 1.0])).reshape(1, 3), rtol=1e-6, atol=1e-8
+    )
 
 
 def test_cross_entropy_of_huge_ties_stays_log_n():

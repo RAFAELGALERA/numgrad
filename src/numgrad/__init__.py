@@ -2,7 +2,7 @@
 
 from numgrad.gradcheck import gradcheck
 from numgrad.nn import Linear, ReLU, Sequential, Softmax, cross_entropy
-from numgrad.optim import Adam, SGD
+from numgrad.optim import SGD, Adam
 from numgrad.tensor import Tensor
 
 __all__ = [

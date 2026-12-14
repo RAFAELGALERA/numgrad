@@ -69,7 +69,7 @@ def test_left_subtraction_negates_the_gradient():
 
 def test_power_three_gradient_is_three_x_squared():
     value = Tensor([2.0, 3.0], requires_grad=True)
-    (value ** 3).sum().backward()
+    (value**3).sum().backward()
     close(value.grad, [12.0, 27.0])
 
 

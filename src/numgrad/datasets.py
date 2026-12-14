@@ -9,7 +9,8 @@ from importlib.resources import files
 
 import numpy as np
 
-def xor():
+
+def xor() -> tuple[np.ndarray, np.ndarray]:
     """Four points. Classes 0 and 1 are not separable by a straight line."""
 
     inputs = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=np.float64)
@@ -17,7 +18,7 @@ def xor():
     return inputs, labels
 
 
-def moons(n=200, noise=0.08, seed=0):
+def moons(n: int = 200, noise: float = 0.08, seed: int = 0) -> tuple[np.ndarray, np.ndarray]:
     """Two interleaved half-moons, in the same drawing as `sklearn.datasets.make_moons`."""
 
     outer = n // 2
@@ -32,7 +33,7 @@ def moons(n=200, noise=0.08, seed=0):
     return inputs.astype(np.float64), labels
 
 
-def digits():
+def digits() -> tuple[np.ndarray, np.ndarray]:
     """1797 images of 8×8, flattened to 64 values in [0, 1], and the digit 0–9.
 
     The original pixels run from 0 to 16. Dividing by 16 puts the input on

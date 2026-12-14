@@ -23,7 +23,12 @@ def fit_xor(steps=400, lr=0.1):
         opt.step()
     predictions = np.argmax(net(batch).data, axis=1)
     accuracy = float(np.mean(predictions == labels))
-    return {"loss": float(loss.item()), "accuracy": accuracy, "predictions": predictions, "labels": labels}
+    return {
+        "loss": float(loss.item()),
+        "accuracy": accuracy,
+        "predictions": predictions,
+        "labels": labels,
+    }
 
 
 def main():

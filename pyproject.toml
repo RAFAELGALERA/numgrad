@@ -14,7 +14,7 @@ keywords = ["autograd", "numpy", "backpropagation", "deep-learning"]
 dependencies = ["numpy>=1.26"]
 
 [project.optional-dependencies]
-test = ["pytest>=8", "torch"]
+test = ["pytest>=8", "torch", "ruff>=0.8"]
 
 [project.urls]
 Homepage = "https://github.com/RAFAELGALERA/numgrad"
@@ -28,3 +28,14 @@ numgrad = ["data/*.npz"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff]
+target-version = "py310"
+line-length = 100
+src = ["src", "tests", "examples"]
+
+[tool.ruff.lint]
+select = ["E", "F", "I", "UP"]
+
+[tool.ruff.lint.isort]
+known-first-party = ["numgrad", "tests", "examples"]

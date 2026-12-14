@@ -38,14 +38,22 @@ def _fit(net, inputs, labels, steps, lr):
 
 
 def test_a_small_mlp_learns_xor():
-    net = Sequential(Linear(2, 16, rng=np.random.default_rng(0)), ReLU(), Linear(16, 2, rng=np.random.default_rng(1)))
+    net = Sequential(
+        Linear(2, 16, rng=np.random.default_rng(0)),
+        ReLU(),
+        Linear(16, 2, rng=np.random.default_rng(1)),
+    )
     inputs, labels = _xor()
     accuracy = _fit(net, inputs, labels, steps=400, lr=0.1)
     assert accuracy == 1.0
 
 
 def test_a_small_mlp_learns_two_moons():
-    net = Sequential(Linear(2, 32, rng=np.random.default_rng(0)), ReLU(), Linear(32, 2, rng=np.random.default_rng(1)))
+    net = Sequential(
+        Linear(2, 32, rng=np.random.default_rng(0)),
+        ReLU(),
+        Linear(32, 2, rng=np.random.default_rng(1)),
+    )
     inputs, labels = _moons()
     accuracy = _fit(net, inputs, labels, steps=400, lr=0.05)
     assert accuracy >= 0.95

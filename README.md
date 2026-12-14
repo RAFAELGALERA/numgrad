@@ -11,6 +11,44 @@ Start with [how-it-works.ipynb](how-it-works.ipynb). Each section states the acc
 
 The core is NumPy, in `float64`. It does not import PyTorch or TensorFlow. PyTorch is only a test oracle.
 
+## Layout
+
+The implementation is the package. The notebook is the reading, not the source of truth.
+
+| Path | Role |
+| --- | --- |
+| `src/numgrad/` | the library |
+| `tests/` | pytest |
+| `examples/` | the three exercises, as scripts |
+| `how-it-works.ipynb` | the guided reading, outputs already saved |
+| `docs/mathematics.md` | the derivations |
+
+## Decisions
+
+- Define-by-run. Each operation stores its parents and a local derivative. There is no static graph.
+- `float64` only, so finite differences and the PyTorch comparison stay tight.
+- The same layouts and recurrences as PyTorch (`weight` is `(out, in)`, the SGD buffer is born equal to `g`, Adam corrects its bias). A mismatch is a bug, not a second design.
+- Cross-entropy goes through a stable log-softmax. The closed form \((s - y) / N\) is what the tests observe. The code does not paste it.
+- He normal, bias at zero, because the layer that usually follows is a ReLU.
+
+Three equations, before the code. The rest of the derivations are in the math note.
+
+\[
+\frac{\partial L}{\partial A} = G B^{\mathsf T}, \qquad \frac{\partial L}{\partial B} = A^{\mathsf T} G
+\]
+
+\[
+\frac{\partial L}{\partial z} = \frac{s - y}{N}
+\]
+
+\[
+v_t = \mu v_{t-1} + g_t, \qquad \hat m_t = \frac{m_t}{1 - \beta_1^t}
+\]
+
+## Known limitations
+
+No convolution, sequences, GPU, dropout, batch normalization, or AdamW. Backward is Python over NumPy kernels: this teaches the account, not the speed. XOR and the moons are scored on the data they trained on. Only the digit split is a holdout, and only for that seed and that net.
+
 ## What is here
 
 - `Tensor`: add, multiply, divide, power, exp, log, reductions, transpose, reshape, ReLU, softmax, and a stable log-softmax.
