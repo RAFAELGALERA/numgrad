@@ -1,4 +1,4 @@
-"""XOR: quatro pontos que uma camada linear não separa."""
+"""XOR: four points a linear layer cannot separate."""
 
 import numpy as np
 
@@ -28,9 +28,9 @@ def fit_xor(steps=400, lr=0.1):
 
 def main():
     result = fit_xor()
-    print(f"perda {result['loss']:.6f}")
-    print(f"acurácia {result['accuracy']:.0%} em 400 passos de Adam (lr 0.1)")
-    print(f"previsto {result['predictions'].tolist()}  rótulo {result['labels'].tolist()}")
+    print(f"loss {result['loss']:.6f}")
+    print(f"accuracy {result['accuracy']:.0%} in 400 steps of Adam (lr 0.1)")
+    print(f"predicted {result['predictions'].tolist()}  label {result['labels'].tolist()}")
 
 
 if __name__ == "__main__":

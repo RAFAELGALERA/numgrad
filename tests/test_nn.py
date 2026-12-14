@@ -1,8 +1,8 @@
-"""Camadas e entropia cruzada.
+"""Layers and cross-entropy.
 
-A conta fechada da perda é -log softmax do índice certo, e o gradiente
-analítico em relação aos logits é (softmax - one_hot) / N. O PyTorch
-confirma a rede inteira, não só uma operação.
+The closed form of the loss is -log softmax at the right index, and the
+analytical gradient with respect to the logits is (softmax - one_hot) / N.
+PyTorch checks the whole network, not just one operation.
 """
 
 import sys
@@ -156,6 +156,6 @@ def test_module_zero_grad_clears_parameter_grads_so_the_next_step_does_not_doubl
 
 
 def test_torch_was_not_pulled_into_the_core_by_the_suite():
-    # Importar o núcleo de novo não pode ter deixado torch como global dele.
+    # Importing the core again must not have left torch as one of its globals.
     assert "torch" not in sys.modules["numgrad.nn"].__dict__
     assert "torch" not in sys.modules["numgrad.tensor"].__dict__

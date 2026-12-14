@@ -1,9 +1,9 @@
-"""Derivadas locais do Tensor.
+"""Local derivatives of Tensor.
 
-Cada teste nomeia a mudança que o faria falhar: uma regra de cadeia errada,
-um eixo de broadcast esquecido, ou um overflow no log-softmax.
-Os valores esperados são contas fechadas, não a biblioteca sob teste.
-Onde a conta fecha só no PyTorch, o PyTorch é o oráculo independente.
+Each test names the change that would make it fail: a wrong chain rule, a
+forgotten broadcast axis, or an overflow in log-softmax. Expected values are
+closed forms, not the library under test. Where the account only closes in
+PyTorch, PyTorch is the independent oracle.
 """
 
 import numpy as np
@@ -202,7 +202,7 @@ def test_softmax_of_a_shift_is_the_known_row_and_sums_to_one():
 
 
 def test_sum_of_softmax_has_zero_gradient():
-    # A soma das probabilidades é identicamente 1, logo a derivada é 0.
+    # The probabilities sum to 1 identically, so the derivative is 0.
     value = Tensor([1.0, 2.0, 3.0], requires_grad=True)
     value.softmax().sum().backward()
     close(value.grad, [0.0, 0.0, 0.0], atol=1e-10)
@@ -222,9 +222,9 @@ def test_backward_of_a_vector_without_an_upstream_gradient_raises():
     try:
         (value * 2).backward()
     except RuntimeError as exc:
-        assert "escalar" in str(exc)
+        assert "scalar" in str(exc)
     else:
-        raise AssertionError("backward vetorial devia recusar-se sem grad")
+        raise AssertionError("vector backward should refuse to run without a gradient")
 
 
 def test_broadcast_add_and_mul_match_pytorch():

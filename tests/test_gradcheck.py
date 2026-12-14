@@ -1,7 +1,7 @@
-"""Diferenças finitas centrais contra o gradiente analítico.
+"""Central finite differences against the analytical gradient.
 
-(f(θ+ε) - f(θ-ε)) / 2ε = f'(θ) + O(ε²). A ReLU não é diferenciável em 0,
-por isso o teste que a inclui afasta as pré-ativações do vértice.
+(f(θ+ε) - f(θ-ε)) / 2ε = f'(θ) + O(ε²). ReLU is not differentiable at 0,
+so the test that includes it keeps the pre-activations off the kink.
 """
 
 import numpy as np

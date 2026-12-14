@@ -1,26 +1,27 @@
-"""Tensor com diferenciação automática em modo define-by-run.
+"""Define-by-run automatic differentiation.
 
-Cada operação devolve um Tensor novo e, se algum input pede gradiente,
-guarda os pais e uma função `_backward`. Essa função aplica só a derivada
-local ao gradiente que já chegou do consumidor. `Tensor.backward` percorre
-o grafo em ordem topológica inversa: é a regra da cadeia, escrita como
-código. A derivada de cada operação está na docstring do método.
+Each operation returns a new Tensor and, if any input requires a gradient,
+stores the parents and a local `_backward`. That function applies only the
+local derivative to the gradient that has already arrived from the consumer.
+`Tensor.backward` walks the graph in reverse topological order: the chain
+rule, written as code. The derivative of each operation is in the method
+docstring.
 
-A visita com os números, feita para estudar e não como manual de
-framework, está em `como-funciona.ipynb` na raiz do repositório. As
-derivações estão em `docs/matematica.md`.
+The walk with numbers, written for study and not as a framework manual, is
+`how-it-works.ipynb` at the repository root. The derivations are in
+`docs/mathematics.md`.
 """
 
 import numpy as np
 
 
 def _unbroadcast(grad, shape):
-    """Soma `grad` nos eixos que o broadcasting tinha repetido.
+    """Sum `grad` over the axes broadcasting had repeated.
 
-    Se y = a + b e a foi esticado de (3, 1) para (3, 4), cada entrada de a
-    é a mesma variável em quatro somas. A derivada dessa variável é a soma
-    das quatro contribuições. Sem este passo, o gradiente teria a forma do
-    resultado e não a do parâmetro.
+    If y = a + b and a was stretched from (3, 1) to (3, 4), each entry of a
+    is the same variable in four sums. The derivative of that variable is the
+    sum of the four contributions. Without this step the gradient would have
+    the shape of the result, not the shape of the parameter.
     """
 
     grad = np.asarray(grad, dtype=np.float64)
@@ -44,7 +45,7 @@ def _accumulate(current, incoming):
 
 
 class Tensor:
-    """Array com um gradiente opcional e uma aresta para os pais no grafo."""
+    """Array with an optional gradient and an edge to its parents in the graph."""
 
     def __init__(self, data, requires_grad=False):
         self.data = np.array(data, dtype=np.float64, copy=True)
@@ -72,29 +73,29 @@ class Tensor:
         return self.data.item()
 
     def numpy(self):
-        """Cópia dos valores, sem gradiente."""
+        """A copy of the values, without the gradient."""
 
         return self.data.copy()
 
     def backward(self, grad=None):
-        """Propaga `grad` (por omissão, 1) até às folhas que pedem gradiente.
+        """Push `grad` (1 if omitted) to the leaves that require a gradient.
 
-        Chamar duas vezes acumula nas folhas e recalcula os nós intermédios.
-        Um resultado não escalar exige `grad`, porque há um Jacobiano e não
-        um único número.
+        A second call accumulates on the leaves and recomputes the intermediate
+        nodes. A non-scalar result requires `grad`, because there is a Jacobian
+        rather than a single number.
         """
 
         if grad is None:
             if self.data.shape != ():
                 raise RuntimeError(
-                    "backward em Tensor não escalar exige grad de saída; "
-                    "reduza com .sum() ou passe o gradiente upstream."
+                    "backward of a non-scalar Tensor requires an upstream grad; "
+                    "reduce with .sum() or pass the upstream gradient."
                 )
             upstream = np.ones_like(self.data)
         else:
             upstream = np.array(grad, dtype=np.float64, copy=True)
             if upstream.shape != self.data.shape:
-                raise ValueError(f"grad {upstream.shape} não casa com o Tensor {self.data.shape}")
+                raise ValueError(f"grad shape {upstream.shape} does not match Tensor shape {self.data.shape}")
 
         if not self._prev:
             self.grad = _accumulate(self.grad, upstream)
@@ -149,7 +150,7 @@ class Tensor:
         return self + other
 
     def __mul__(self, other):
-        """Produto elemento a elemento. d(a*b)/da = b, e o simétrico."""
+        """Elementwise product. d(a*b)/da = b, and the symmetric term."""
 
         other = _wrap(other)
         out_box = {}
@@ -184,10 +185,10 @@ class Tensor:
         return _wrap(other) / self
 
     def __pow__(self, exponent):
-        """Potência com expoente escalar. d(x^n)/dx = n x^(n-1)."""
+        """Power with a scalar exponent. d(x^n)/dx = n x^(n-1)."""
 
         if isinstance(exponent, Tensor):
-            raise TypeError("o expoente tem de ser escalar")
+            raise TypeError("the exponent must be a scalar")
         power = float(exponent)
         out_box = {}
 
@@ -201,7 +202,7 @@ class Tensor:
         return out
 
     def __matmul__(self, other):
-        """Produto matricial. dA = G @ Bᵀ e dB = Aᵀ @ G, com batch e vetores."""
+        """Matrix product. dA = G @ Bᵀ and dB = Aᵀ @ G, with batches and vectors."""
 
         other = _wrap(other)
         out_box = {}
@@ -222,7 +223,7 @@ class Tensor:
         return _wrap(other) @ self
 
     def exp(self):
-        """d(e^x)/dx = e^x, reutilizando o valor já calculado."""
+        """d(e^x)/dx = e^x, reusing the value already computed."""
 
         data = np.exp(self.data)
         out_box = {}
@@ -236,7 +237,7 @@ class Tensor:
         return out
 
     def log(self):
-        """d(log x)/dx = 1/x. Logaritmo natural."""
+        """d(log x)/dx = 1/x. Natural logarithm."""
 
         out_box = {}
 
@@ -249,7 +250,7 @@ class Tensor:
         return out
 
     def sum(self, axis=None, keepdims=False):
-        """Cada elemento reduzido contribui com 1 para o gradiente."""
+        """Each reduced element contributes 1 to the gradient."""
 
         out_box = {}
 
@@ -263,7 +264,7 @@ class Tensor:
         return out
 
     def mean(self, axis=None, keepdims=False):
-        """Média = soma / n. O gradiente upstream é dividido por n."""
+        """Mean = sum / n. The upstream gradient is divided by n."""
 
         if axis is None:
             count = self.data.size
@@ -275,7 +276,7 @@ class Tensor:
         return self.sum(axis=axis, keepdims=keepdims) / float(count)
 
     def relu(self):
-        """Máx(x, 0). O subgradiente em 0 é 0, como no PyTorch."""
+        """max(x, 0). The subgradient at 0 is 0, as in PyTorch."""
 
         mask = self.data > 0.0
         out_box = {}
@@ -289,10 +290,11 @@ class Tensor:
         return out
 
     def log_softmax(self, axis=-1):
-        """log softmax estável: z - max(z) - log Σ exp(z - max(z)).
+        """Stable log-softmax: z - max(z) - log Σ exp(z - max(z)).
 
-        A derivada em relação a z é g - softmax(z) · Σg, no eixo das classes.
-        Subtrair o máximo não muda o resultado, só evita exp(1000) = inf.
+        The derivative with respect to z is g - softmax(z) * Σg, along the
+        class axis. Subtracting the max does not change the result; it only
+        keeps exp(1000) from becoming inf.
         """
 
         maximum = np.max(self.data, axis=axis, keepdims=True)
@@ -314,7 +316,7 @@ class Tensor:
         return out
 
     def softmax(self, axis=-1):
-        """softmax = exp(log_softmax). A soma das probabilidades tem derivada 0."""
+        """softmax = exp(log_softmax). The sum of the probabilities has derivative 0."""
 
         return self.log_softmax(axis=axis).exp()
 
@@ -349,7 +351,7 @@ class Tensor:
 
 
 class Parameter(Tensor):
-    """Tensor folha que um optimizador pode actualizar. Nasce com gradiente ligado."""
+    """A leaf Tensor an optimizer may update. Created with gradient enabled."""
 
     def __init__(self, data):
         super().__init__(data, requires_grad=True)
@@ -377,12 +379,12 @@ def _restore_reduced_axes(grad, shape, axis, keepdims):
 
 
 def _promote_matmul_grad(grad, left_was_vector, right_was_vector):
-    """Repõe as dimensões que o produto de vectores tinha espremido.
+    """Put back the dimensions a vector product had squeezed out.
 
-    Um vector à esquerda entra como linha (eixo -2) e um vector à direita
-    como coluna (eixo -1). O produto de dois vectores é escalar: aí as duas
-    dimensões voltam de uma vez, porque `expand_dims` não aceita eixo -2
-    num array de dimensão 0.
+    A vector on the left enters as a row (axis -2) and a vector on the right
+    as a column (axis -1). The product of two vectors is a scalar: both
+    dimensions come back at once, because `expand_dims` does not accept
+    axis -2 on a 0-d array.
     """
 
     grad = np.asarray(grad, dtype=np.float64)
@@ -396,7 +398,7 @@ def _promote_matmul_grad(grad, left_was_vector, right_was_vector):
 
 
 def _matmul_grad_left(grad, right, left_shape):
-    """Gradiente de A em A @ B, já com a forma de A."""
+    """Gradient of A in A @ B, already shaped like A."""
 
     right = np.asarray(right, dtype=np.float64)
     left_was_vector = len(left_shape) == 1
@@ -411,7 +413,7 @@ def _matmul_grad_left(grad, right, left_shape):
 
 
 def _matmul_grad_right(left, grad, right_shape):
-    """Gradiente de B em A @ B, já com a forma de B."""
+    """Gradient of B in A @ B, already shaped like B."""
 
     left = np.asarray(left, dtype=np.float64)
     left_was_vector = left.ndim == 1

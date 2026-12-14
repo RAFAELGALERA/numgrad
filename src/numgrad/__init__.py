@@ -1,4 +1,4 @@
-"""Autograd e rede neural em NumPy puro."""
+"""Autograd and a neural net in pure NumPy."""
 
 from numgrad.gradcheck import gradcheck
 from numgrad.nn import Linear, ReLU, Sequential, Softmax, cross_entropy

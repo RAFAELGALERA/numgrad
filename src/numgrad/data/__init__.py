@@ -1,8 +1,8 @@
-"""Dígitos 8×8 empacotados com a biblioteca.
+"""8×8 digits shipped with the library.
 
-`digits.npz` guarda `images` uint8 com forma (1797, 64) e `labels` uint8.
-Os pixels vão de 0 a 16. É a versão distribuída com o scikit-learn
-(`sklearn/datasets/data/digits.csv.gz`) do conjunto de teste de
+`digits.npz` stores `images` as uint8 with shape (1797, 64) and `labels` as
+uint8. Pixels run from 0 to 16. This is the version distributed with
+scikit-learn (`sklearn/datasets/data/digits.csv.gz`) of the test set from
 
 E. Alpaydin, C. Kaynak. *Optical Recognition of Handwritten Digits*.
 UCI Machine Learning Repository, 1998.

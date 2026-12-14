@@ -1,4 +1,4 @@
-"""As redes têm de aprender problemas que uma camada linear não separa."""
+"""The nets have to learn problems a linear layer cannot separate."""
 
 import numpy as np
 

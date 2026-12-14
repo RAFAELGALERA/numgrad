@@ -1,15 +1,15 @@
-"""Verificação de gradiente por diferenças finitas centrais.
+"""Gradient checking by central finite differences.
 
-Para uma perda escalar f,
+For a scalar loss f,
 
     (f(θ + ε e_i) - f(θ - ε e_i)) / (2ε) = ∂f/∂θ_i + O(ε²).
 
-O termo de erro é quadrático: com ε = 10⁻⁵ e f suave de escala 1, a
-diferença para o gradiente analítico fica muito abaixo de 10⁻⁴. Não
-apanha um gradiente consistentemente errado que o PyTorch também tivesse
-(não tem): apanha uma derivada local nossa que não é a da função que o
-forward calcula. A ReLU não é diferenciável em 0; não ponha coordenadas
-em cima do vértice.
+The error term is quadratic: with ε = 10⁻⁵ and a smooth f of scale 1, the
+gap to the analytical gradient sits well below 10⁻⁴. It does not catch a
+gradient that is consistently wrong in a way PyTorch would share (PyTorch
+does not): it catches a local derivative of ours that is not the derivative
+of the function the forward computed. ReLU is not differentiable at 0; do
+not put coordinates on the kink.
 """
 
 import numpy as np
@@ -18,30 +18,30 @@ from numgrad.tensor import Tensor
 
 
 def gradcheck(fn, inputs, *, eps=1e-6, rtol=1e-4, atol=1e-6):
-    """Compara `backward` com a diferença central. Levanta AssertionError se falhar.
+    """Compare `backward` with the central difference. Raises AssertionError on failure.
 
-    `fn` não recebe argumentos: lê os tensors de `inputs` pelo fecho e
-    devolve uma perda escalar. Cada chamada reconstrói o grafo, que é o
-    que permite perturbar `.data` e voltar a avaliar f.
+    `fn` takes no arguments: it reads the tensors in `inputs` from its closure
+    and returns a scalar loss. Each call rebuilds the graph, which is what
+    makes it possible to perturb `.data` and evaluate f again.
     """
 
     tensors = list(inputs)
     if not tensors:
-        raise ValueError("gradcheck precisa de pelo menos um Tensor")
+        raise ValueError("gradcheck needs at least one Tensor")
     for tensor in tensors:
         if not isinstance(tensor, Tensor) or not tensor.requires_grad:
-            raise ValueError("cada input tem de ser um Tensor com requires_grad=True")
+            raise ValueError("each input must be a Tensor with requires_grad=True")
         tensor.grad = None
 
     loss = fn()
     if not isinstance(loss, Tensor) or loss.data.shape != ():
-        raise RuntimeError("gradcheck exige que fn devolva um Tensor escalar")
+        raise RuntimeError("gradcheck requires fn to return a scalar Tensor")
     loss.backward()
 
     analytical = []
     for tensor in tensors:
         if tensor.grad is None:
-            raise RuntimeError("um input não recebeu gradiente analítico; não entra na perda?")
+            raise RuntimeError("an input received no analytical gradient; is it disconnected from the loss?")
         analytical.append(np.array(tensor.grad, copy=True))
 
     numerical = []
@@ -68,8 +68,8 @@ def gradcheck(fn, inputs, *, eps=1e-6, rtol=1e-4, atol=1e-6):
         if np.any(difference > tolerance):
             worst = int(np.argmax(difference - tolerance))
             raise AssertionError(
-                f"gradcheck falhou no input {index}: "
-                f"|analítico-numérico|={difference.flat[worst]:.3e} "
-                f"(analítico={got.flat[worst]:.6e}, numérico={expected.flat[worst]:.6e}, "
-                f"tolerância={tolerance.flat[worst]:.3e})"
+                f"gradcheck failed on input {index}: "
+                f"|analytical-numerical|={difference.flat[worst]:.3e} "
+                f"(analytical={got.flat[worst]:.6e}, numerical={expected.flat[worst]:.6e}, "
+                f"tolerance={tolerance.flat[worst]:.3e})"
             )

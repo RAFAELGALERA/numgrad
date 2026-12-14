@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "numgrad"
 version = "0.1.0"
-description = "Autograd e rede neural em NumPy puro, com gradient checking e testes contra o PyTorch."
+description = "A study autograd and neural net in pure NumPy, with gradient checking and tests against PyTorch."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"

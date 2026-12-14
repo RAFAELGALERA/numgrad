@@ -1,1 +1,1 @@
-"""Scripts que treinam as três bases e imprimem a acurácia."""
+"""Scripts that train the three exercises and print the accuracy."""

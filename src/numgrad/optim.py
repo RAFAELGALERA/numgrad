@@ -1,31 +1,31 @@
-"""SGD com momentum e Adam, na mesma recorrência que o PyTorch.
+"""SGD with momentum and Adam, on the same recurrence as PyTorch.
 
-Assim um passo com os mesmos gradientes produz os mesmos parâmetros, e a
-suíte pode comparar número a número. Não há grafo aqui: o optimizador lê
-`.grad` e escreve `.data`.
+A step with the same gradients then produces the same parameters, and the
+suite can compare number to number. There is no graph here: the optimizer
+reads `.grad` and writes `.data`.
 """
 
 import numpy as np
 
 
 class SGD:
-    """Gradiente descendente com momentum.
+    """Gradient descent with momentum.
 
-    Com dampening 0, que é o valor por omissão:
+    With dampening 0, the default:
 
         v ← μ v + g
         θ ← θ - α v
 
-    No primeiro passo o buffer nasce igual a g, não a zero. Com Nesterov,
-    o passo usa g + μ v em vez de v. `weight_decay` soma λ θ a g antes
-    do momentum: é penalização L2, não o AdamW.
+    On the first step the buffer is born equal to g, not to zero. With
+    Nesterov, the step uses g + μ v instead of v. `weight_decay` adds λ θ
+    to g before the momentum: an L2 penalty, not AdamW.
     """
 
     def __init__(self, params, lr, momentum=0.0, weight_decay=0.0, dampening=0.0, nesterov=False):
         if lr < 0:
-            raise ValueError("lr não pode ser negativo")
+            raise ValueError("lr must not be negative")
         if nesterov and (momentum <= 0.0 or dampening != 0.0):
-            raise ValueError("Nesterov exige momentum > 0 e dampening = 0")
+            raise ValueError("Nesterov requires momentum > 0 and dampening = 0")
         self.params = list(params)
         self.lr = float(lr)
         self.momentum = float(momentum)
@@ -60,23 +60,23 @@ class SGD:
 
 
 class Adam:
-    """Adam com correção de viés, como em Kingma & Ba e no `torch.optim.Adam`.
+    """Adam with bias correction, as in Kingma & Ba and in `torch.optim.Adam`.
 
         m ← β1 m + (1-β1) g
         v ← β2 v + (1-β2) g²
         θ ← θ - α (m / (1-β1^t)) / (sqrt(v / (1-β2^t)) + ε)
 
-    Sem a divisão por (1-β^t), o primeiro passo trata m como se já tivesse
-    a escala de g, quando na verdade nasceu em zero e só viu um gradiente.
-    `weight_decay` é L2 acoplado ao gradiente, não AdamW.
+    Without the division by (1-β^t), the first step treats m as if it already
+    had the scale of g, when in fact it was born at zero and has seen only
+    one gradient. `weight_decay` is L2 coupled into the gradient, not AdamW.
     """
 
     def __init__(self, params, lr=1e-3, betas=(0.9, 0.999), eps=1e-8, weight_decay=0.0):
         if lr < 0:
-            raise ValueError("lr não pode ser negativo")
+            raise ValueError("lr must not be negative")
         beta1, beta2 = float(betas[0]), float(betas[1])
         if not 0.0 <= beta1 < 1.0 or not 0.0 <= beta2 < 1.0:
-            raise ValueError("betas têm de estar em [0, 1)")
+            raise ValueError("betas must lie in [0, 1)")
         self.params = list(params)
         self.lr = float(lr)
         self.beta1 = beta1

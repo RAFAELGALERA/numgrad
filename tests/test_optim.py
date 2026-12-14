@@ -1,9 +1,9 @@
-"""SGD com momentum e Adam, na formulação do PyTorch.
+"""SGD with momentum and Adam, in PyTorch's formulation.
 
-Os primeiros testes usam contas fechadas. O passo 1 do Adam com correção
-de viés anda quase exatamente `lr` na direcção do sinal: sem a correção,
-o mesmo número não fecha. Os casos com dampening e weight decay no Adam
-comparam com o PyTorch, que é o contrato que os testes fixam.
+The first tests use closed forms. Adam step 1 with bias correction moves by
+almost exactly `lr` in the direction of the sign: without the correction,
+that number does not close. Cases with dampening or weight decay are
+compared with PyTorch, which is the contract the tests fix.
 """
 
 import numpy as np
@@ -26,7 +26,7 @@ def test_sgd_steps_by_lr_times_grad():
 
 
 def test_sgd_momentum_matches_the_two_step_recurrence():
-    # v_1 = g, v_2 = 0.9 v_1 + g. O buffer fica no optimizador.
+    # v_1 = g, v_2 = 0.9 v_1 + g. The buffer lives on the optimizer.
     param = _filled(1.0, 0.5)
     grad = param.grad.copy()
     opt = SGD([param], lr=0.1, momentum=0.9)

@@ -1,60 +1,39 @@
 # numgrad
 
-Projecto de estudo. Não substitui o PyTorch e não é um modelo para pôr
-em produção. Foi escrito para abrir, devagar, conceitos que um framework
-executa sem mostrar:
+A study project. It does not replace PyTorch, and it is not a model to ship. It exists so you can open, slowly, concepts a framework runs without showing:
 
-1. **Cálculo multivariável.** A regra da cadeia num grafo. O gradiente com
-   a mesma forma do parâmetro. A soma quando a mesma variável entra em
-   várias contas, que é o que o broadcasting esconde. A derivada de
-   softmax com entropia cruzada, feita pelo caminho longo e não colada.
-2. **Álgebra linear.** O produto matricial e as duas transpostas do
-   gradiente. A camada densa \(Y = X W^{\mathsf T} + b\). A inicialização
-   de He como controlo de variância através da ReLU.
-3. **Objectos com um trabalho só.** `Tensor` guarda o valor e a aresta do
-   grafo. `Parameter` é a folha em que o optimizador pode mexer. `Module`
-   junta parâmetros e define `forward`. O optimizador não constrói grafo:
-   lê `.grad` e escreve `.data`.
-4. **Como é que o estudo não vira decorar.** Cada fórmula tem uma conta
-   fechada, o mesmo número no PyTorch em `float64`, ou uma diferença
-   finita. Os três não se substituem.
+1. **Multivariable calculus.** The chain rule on a graph. A gradient with the same shape as the parameter. The sum you owe when one variable enters several terms, which is what broadcasting hides. The derivative of softmax with cross-entropy, derived rather than pasted in.
+2. **Linear algebra.** The matrix product and the two transposes in its gradient. The dense layer \(Y = X W^{\mathsf T} + b\). He initialization as variance control through a ReLU.
+3. **Objects with one job each.** `Tensor` holds the value and the graph edge. `Parameter` is the leaf an optimizer may change. `Module` collects parameters and defines `forward`. The optimizer builds no graph: it reads `.grad` and writes `.data`.
+4. **How the study stays honest.** Every formula has a closed-form number, the same number from PyTorch in `float64`, or a finite difference. The three checks do not stand in for each other.
 
-Começa por [como-funciona.ipynb](como-funciona.ipynb). Cada secção diz a
-conta e, na célula a seguir, o número que o código imprime. As derivações
-sem esse passeio estão em [docs/matematica.md](docs/matematica.md).
+Start with [how-it-works.ipynb](how-it-works.ipynb). Each section states the account, and the next cell prints the number the code produces. Derivations without that walk are in [docs/mathematics.md](docs/mathematics.md).
 
-O núcleo é NumPy, em `float64`, e não importa PyTorch nem TensorFlow. O
-PyTorch entra só nos testes, como oráculo.
+The core is NumPy, in `float64`. It does not import PyTorch or TensorFlow. PyTorch is only a test oracle.
 
-## O que está aqui
+## What is here
 
-- `Tensor` com soma, produto, divisão, potência, exponencial, logaritmo,
-  redução, transposta, reshape, ReLU, softmax e log-softmax estável.
-- `Linear`, `ReLU`, `Softmax`, `Sequential` e entropia cruzada média.
-- SGD com momentum (e Nesterov) e Adam com correcção de viés, na mesma
-  recorrência que o PyTorch.
-- Gradient checking por diferenças finitas centrais.
-- Três bases: XOR, meias-luas e dígitos 8×8.
+- `Tensor`: add, multiply, divide, power, exp, log, reductions, transpose, reshape, ReLU, softmax, and a stable log-softmax.
+- `Linear`, `ReLU`, `Softmax`, `Sequential`, and mean cross-entropy.
+- SGD with momentum (and Nesterov) and Adam with bias correction, on the same recurrence as PyTorch.
+- Gradient checking by central finite differences.
+- Three exercises: XOR, two moons, and 8×8 digits.
 
-Ficou de fora, de propósito: convolução, GPU, dropout, normalização de
-lote e AdamW. Nenhuma destas fórmulas muda o argumento. O texto está em
-[docs/matematica.md](docs/matematica.md).
+Left out on purpose: convolution, GPU, dropout, batch normalization, and AdamW. None of those formulas changes the argument.
 
-Tudo é `float64`. Em `float32` a diferença finita perde algarismos e as
-tolerâncias teriam de ser tão largas que deixavam passar um gradiente errado.
+`float32` would throw away digits in the finite-difference subtraction, and the tolerances would have to be wide enough to hide a wrong gradient.
 
-## Instalação
+## Install
 
 ```bash
 python -m venv .venv
 .venv/Scripts/python -m pip install -e ".[test]"   # Windows
-# .venv/bin/python -m pip install -e ".[test]"     # Linux ou macOS
+# .venv/bin/python -m pip install -e ".[test]"     # Linux or macOS
 ```
 
-O núcleo pede só o NumPy. O extra `test` instala o pytest e o PyTorch,
-usado exclusivamente pela suíte.
+The core needs only NumPy. The `test` extra installs pytest and PyTorch, used only by the suite.
 
-## O laço
+## The loop
 
 ```python
 import numpy as np
@@ -75,21 +54,17 @@ for _ in range(400):
     opt.step()
 ```
 
-`Linear` guarda `Parameter`. `cross_entropy` constrói o grafo. `backward`
-enche `.grad`. `Adam.step` escreve em `.data`. O mesmo laço, com esta
-semente, chega a perda 0.000447 e à previsão `[0, 1, 1, 0]`.
+`Linear` stores `Parameter`s. `cross_entropy` builds the graph. `backward` fills `.grad`. `Adam.step` writes `.data`. With this seed the loop reaches loss 0.000447 and the prediction `[0, 1, 1, 0]`.
 
-## Três bases
+## Three exercises
 
-Não são um ranking. São exercícios de estudo: cada uma deixa de bater
-certo se um conceito específico estiver errado. Os números são de uma
-corrida com semente fixa; os scripts repetem-na.
+Not a leaderboard. Each one stops matching if a specific concept is wrong. The numbers are from one seeded run; the scripts repeat it.
 
-| Base | O que tem de acontecer | Resultado |
+| Exercise | What has to happen | Result |
 | --- | --- | --- |
-| XOR, 4 pontos | uma rede linear não separa; a ReLU tem de dobrar a fronteira | 100% em 400 passos, perda 0.000447 |
-| Meias-luas, 200 pontos | a fronteira é curva; a acurácia é no conjunto gerado, não num holdout | 100%, perda 0.000258 |
-| Dígitos 8×8, 10 classes | softmax a sério, com 360 imagens de teste que o treino não viu | treino 99.9% (1437), teste 98.6% (360) |
+| XOR, 4 points | a linear net cannot separate the classes; ReLU has to bend the boundary | 100% in 400 steps, loss 0.000447 |
+| Two moons, 200 points | the boundary is curved; the score is on the generated set, not a holdout | 100%, loss 0.000258 |
+| 8×8 digits, 10 classes | a real softmax, on 360 test images the training loop never saw | train 99.9% (1437), test 98.6% (360) |
 
 ```bash
 python examples/train_xor.py
@@ -97,49 +72,35 @@ python examples/train_moons.py
 python examples/train_digits.py
 ```
 
-Os dígitos são o conjunto de E. Alpaydin e C. Kaynak (UCI, 1998) na
-versão 8×8 distribuída com o scikit-learn. Pixels de 0 a 16, divididos
-por 16 no carregador. A fonte está em `src/numgrad/data/__init__.py`.
+The digits are E. Alpaydin and C. Kaynak's set (UCI, 1998) in the 8×8 version shipped with scikit-learn. Pixels run from 0 to 16 and are divided by 16 in the loader. The citation is in `src/numgrad/data/__init__.py`.
 
-XOR e luas confirmam que o grafo aprende. Só o holdout dos dígitos fala
-de generalização, e só naquele corte (80/20, semente 0) e naquela rede
-64–64–10, 25 épocas, Adam com lr 0.01 e lotes de 64.
+XOR and the moons only show that the graph can learn. Only the digit holdout says anything about generalization, and only for that split (80/20, seed 0), that 64–64–10 net, 25 epochs, Adam at lr 0.01, and batches of 64.
 
-## Como é que um gradiente é dado como certo
+## How a gradient is accepted
 
-Há três oráculos, e não se substituem.
+Three oracles, and they do not replace each other.
 
-1. Contas fechadas. Soma com broadcast, \(x^2\), ReLU, log-softmax de um
-   empate, entropia cruzada de uma linha, dois passos de SGD, dois passos
-   de Adam. Os números estão escritos no teste, não calculados pela
-   biblioteca.
-2. O PyTorch, em `float64`, nas mesmas formas: produto matricial com lote
-   e vectores, a rede inteira (valores e gradientes dos pesos, do viés e
-   da entrada), SGD e Adam durante vários passos.
-3. `gradcheck`: diferença central \((f(\theta+\varepsilon)-f(\theta-\varepsilon))/2\varepsilon\)
-   contra o `backward`, numa rede com ReLU afastada do vértice. Há também
-   um teste em que o gradiente analítico é cortado a metade e o
-   `gradcheck` tem de falhar.
+1. Closed forms. Broadcast add, \(x^2\), ReLU, log-softmax of a tie, one row of cross-entropy, two SGD steps, two Adam steps. The numbers are written in the test, not computed by the library.
+2. PyTorch, in `float64`, on the same shapes: batched and vector matmul, a whole network (values and gradients of the weights, the bias, and the input), and several steps of SGD and Adam.
+3. `gradcheck`: the central difference \((f(\theta+\varepsilon)-f(\theta-\varepsilon))/2\varepsilon\) against `backward`, on a net whose ReLU inputs sit off the kink. Another test halves the analytical gradient and requires `gradcheck` to fail.
 
 ```bash
 python -m pytest -q
 ```
 
-## Mapa
+## Map
 
-| Ficheiro | Responsabilidade |
+| File | Job |
 | --- | --- |
-| `src/numgrad/tensor.py` | o grafo e as derivadas locais |
-| `src/numgrad/nn.py` | `Module`, camadas, entropia cruzada |
-| `src/numgrad/optim.py` | SGD e Adam, fora do grafo: lêem `.grad`, escrevem `.data` |
-| `src/numgrad/gradcheck.py` | diferenças finitas |
-| `src/numgrad/datasets.py` | XOR, luas e dígitos |
-| `docs/matematica.md` | as derivações |
+| `src/numgrad/tensor.py` | the graph and the local derivatives |
+| `src/numgrad/nn.py` | `Module`, layers, cross-entropy |
+| `src/numgrad/optim.py` | SGD and Adam, outside the graph: they read `.grad` and write `.data` |
+| `src/numgrad/gradcheck.py` | finite differences |
+| `src/numgrad/datasets.py` | XOR, moons, and digits |
+| `docs/mathematics.md` | the derivations |
 
-`Module` é o contrato: `__call__` delega em `forward`, `parameters` junta
-os `Parameter` por ordem de construção. `Sequential` é uma lista de
-módulos. O optimizador não é um módulo e não constrói grafo.
+`Module` is the contract: `__call__` delegates to `forward`, and `parameters` collects `Parameter`s in construction order. `Sequential` is a list of modules. The optimizer is not a module and builds no graph.
 
-## Licença
+## License
 
-MIT. Ver [LICENSE](LICENSE).
+MIT. See [LICENSE](LICENSE).

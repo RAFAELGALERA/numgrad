@@ -1,7 +1,8 @@
-"""Três conjuntos pequenos para ver se a rede aprende.
+"""Three small sets, to see whether the net learns.
 
-XOR e as luas são gerados aqui. Os dígitos 8×8 vêm de `data/digits.npz`,
-com a fonte no ficheiro ao lado. Nenhum destes módulos importa o PyTorch.
+XOR and the moons are generated here. The 8×8 digits come from
+`data/digits.npz`; the citation is in the file next to it. None of these
+modules imports PyTorch.
 """
 
 from importlib.resources import files
@@ -9,7 +10,7 @@ from importlib.resources import files
 import numpy as np
 
 def xor():
-    """Quatro pontos. As classes 0 e 1 não são separáveis por uma recta."""
+    """Four points. Classes 0 and 1 are not separable by a straight line."""
 
     inputs = np.array([[0.0, 0.0], [0.0, 1.0], [1.0, 0.0], [1.0, 1.0]], dtype=np.float64)
     labels = np.array([0, 1, 1, 0], dtype=np.int64)
@@ -17,7 +18,7 @@ def xor():
 
 
 def moons(n=200, noise=0.08, seed=0):
-    """Duas meias-luas intercaladas, no mesmo desenho do `sklearn.datasets.make_moons`."""
+    """Two interleaved half-moons, in the same drawing as `sklearn.datasets.make_moons`."""
 
     outer = n // 2
     inner = n - outer
@@ -32,10 +33,10 @@ def moons(n=200, noise=0.08, seed=0):
 
 
 def digits():
-    """1797 imagens 8×8, achatadas para 64 valores em [0, 1], e o dígito 0–9.
+    """1797 images of 8×8, flattened to 64 values in [0, 1], and the digit 0–9.
 
-    Os pixels originais vão de 0 a 16. Dividir por 16 põe a entrada na escala
-    em que a inicialização de He espera variáveis de ordem 1.
+    The original pixels run from 0 to 16. Dividing by 16 puts the input on
+    the scale where He initialization expects values of order 1.
     """
 
     archive = np.load(files("numgrad.data").joinpath("digits.npz"))

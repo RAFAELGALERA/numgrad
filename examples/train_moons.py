@@ -1,4 +1,4 @@
-"""Duas meias-luas. A fronteira é curva; a ReLU é o que a deixa dobrar."""
+"""Two half-moons. The boundary is curved; ReLU is what lets it bend."""
 
 import numpy as np
 
@@ -28,10 +28,10 @@ def fit_moons(steps=400, lr=0.05):
 
 def main():
     result = fit_moons()
-    print(f"perda {result['loss']:.6f}")
+    print(f"loss {result['loss']:.6f}")
     print(
-        f"acurácia {result['accuracy']:.1%} nos {result['n']} pontos gerados, "
-        "400 passos de Adam (lr 0.05)"
+        f"accuracy {result['accuracy']:.1%} on the {result['n']} generated points, "
+        "400 steps of Adam (lr 0.05)"
     )
 
 

@@ -1,9 +1,9 @@
-"""Módulos no sentido de uma rede: parâmetros, forward, e a perda.
+"""Modules in the sense of a network: parameters, forward, and the loss.
 
-`Module` é o contrato. `Linear` é a aplicação afim y = x Wᵀ + b, com W
-inicializado por He para a ReLU que costuma vir a seguir. A entropia
-cruzada não faz softmax e depois log: passa pelo log-softmax estável e
-pelo one-hot, e a regra da cadeia produz (softmax - one_hot) / N.
+`Module` is the contract. `Linear` is the affine map y = x Wᵀ + b, with W
+initialized by He for the ReLU that usually follows. Cross-entropy does not
+take softmax and then log: it goes through the stable log-softmax and the
+one-hot, and the chain rule produces (softmax - one_hot) / N.
 """
 
 import numpy as np
@@ -25,7 +25,7 @@ def _collect(value):
 
 
 class Module:
-    """Unidade com parâmetros. `__call__` delega em `forward`."""
+    """A unit that holds parameters. `__call__` delegates to `forward`."""
 
     def parameters(self):
         found = []
@@ -45,16 +45,16 @@ class Module:
 
 
 class Linear(Module):
-    """Camada densa. `weight` tem forma (saídas, entradas), como no PyTorch.
+    """Dense layer. `weight` has shape (outputs, inputs), as in PyTorch.
 
-    He normal: cada linha de W tem variância 2 / entradas. A ReLU deita
-    fora metade do sinal em média e, sem o fator 2, a variância das
-    activações cairia de camada para camada.
+    He normal: each row of W has variance 2 / inputs. ReLU drops about half
+    of the signal, and without the factor 2 the activation variance would
+    shrink from layer to layer.
     """
 
     def __init__(self, in_features, out_features, bias=True, rng=None):
         if in_features < 1 or out_features < 1:
-            raise ValueError("in_features e out_features têm de ser positivos")
+            raise ValueError("in_features and out_features must be positive")
         generator = np.random.default_rng() if rng is None else rng
         scale = np.sqrt(2.0 / in_features)
         self.weight = Parameter(generator.normal(0.0, scale, size=(out_features, in_features)))
@@ -75,7 +75,7 @@ class ReLU(Module):
 
 
 class Softmax(Module):
-    """Softmax ao longo de `axis` (por omissão, a última dimensão)."""
+    """Softmax along `axis` (the last dimension by default)."""
 
     def __init__(self, axis=-1):
         self.axis = axis
@@ -85,7 +85,7 @@ class Softmax(Module):
 
 
 class Sequential(Module):
-    """Aplica cada camada à saída da anterior."""
+    """Applies each layer to the output of the previous one."""
 
     def __init__(self, *layers):
         self.layers = list(layers)
@@ -97,26 +97,26 @@ class Sequential(Module):
 
 
 def cross_entropy(logits, targets):
-    """Entropia cruzada média entre logits e índices de classe.
+    """Mean cross-entropy between logits and class indices.
 
-    Para um exemplo, L = -log softmax(z)_y. No lote, é a média. O
-    gradiente em z é (softmax(z) - one_hot(y)) / N. Implementado pela
-    regra da cadeia em log_softmax, não por essa fórmula colada: a fórmula
-    é o que os testes observam.
+    For one example, L = -log softmax(z)_y. On a batch, that is the mean.
+    The gradient with respect to z is (softmax(z) - one_hot(y)) / N.
+    Implemented by the chain rule through log-softmax, not by pasting that
+    formula: the formula is what the tests observe.
     """
 
     if not isinstance(logits, Tensor):
         logits = Tensor(logits)
     labels = np.asarray(targets)
     if labels.dtype.kind not in "iu":
-        raise TypeError("targets são índices de classe, não probabilidades nem logits")
+        raise TypeError("targets are class indices, not probabilities or logits")
     labels = labels.astype(np.int64, copy=False)
     if labels.shape != logits.shape[:-1]:
-        raise ValueError(f"targets {labels.shape} não casa com logits {logits.shape}")
+        raise ValueError(f"targets shape {labels.shape} does not match logits shape {logits.shape}")
     if labels.size == 0:
-        raise ValueError("o lote está vazio")
+        raise ValueError("the batch is empty")
     if np.any(labels < 0) or np.any(labels >= logits.shape[-1]):
-        raise ValueError("há um índice de classe fora do intervalo")
+        raise ValueError("a class index is out of range")
 
     log_probs = logits.log_softmax(axis=-1)
     one_hot = np.zeros_like(log_probs.data)

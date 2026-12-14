@@ -1,4 +1,4 @@
-"""O exemplo dos dígitos é uma base, não só um script: tem de generalizar."""
+"""The digits example is an exercise, not just a script: it has to generalize."""
 
 from examples.train_digits import fit_digits
 
